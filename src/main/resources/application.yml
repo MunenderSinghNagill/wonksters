@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: wonksters
+  
+  datasource:
+    url: jdbc:h2:file:./data/wonksters;DB_CLOSE_DELAY=-1;AUTO_RECONNECT=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:sk-placeholder}
+      chat:
+        options:
+          model: gpt-4o
+          temperature: 0.7
+
+server:
+  port: 8888
+
+# Service Configuration
+wonksters:
+  services:
+    storecard:
+      id: storecard
+      display-name: Storecard Service
+      type: EKS
+      build-tool: gradle
+      namespace: payments
+      deployment-name: storecard-deployment
+      cluster-name: staging-cluster
+      health-endpoint: /storecard/actuator/health
+      port: 8080
+      codebase-path: /Users/munender.nagill/workspace/payments/backend/storecard
+      baseline:
+        version: "1.0.0"
+        replicas: 2
+        cpu: "500m"
+        memory: "1Gi"
+    
+    re:
+      id: re
+      display-name: RE (Recommendation Engine)
+      type: EKS
+      build-tool: gradle
+      namespace: payments
+      deployment-name: re-deployment
+      cluster-name: staging-cluster
+      health-endpoint: /actuator/health
+      port: 8090
+      codebase-path: /Users/munender.nagill/workspace/payments/backend/recommendationengine
+      baseline:
+        version: "2.1.0"
+        replicas: 2
+        cpu: "1000m"
+        memory: "2Gi"
+    
+    apilayer:
+      id: apilayer
+      display-name: API Layer Service
+      type: EC2
+      build-tool: maven
+      instance-id: i-apilayer-staging
+      health-endpoint: /apilayer/actuator/health
+      port: 8085
+      codebase-path: /Users/munender.nagill/workspace/payments/backend/apilayer
+      baseline:
+        version: "3.0.0"
+    
+    otp-service:
+      id: otp-service
+      display-name: OTP Authentication Service
+      type: EC2
+      build-tool: gradle
+      instance-id: i-otp-staging
+      health-endpoint: /actuator/health
+      port: 8013
+      codebase-path: /Users/munender.nagill/workspace/payments/backend/otp-authentication
+      baseline:
+        version: "1.5.0"
+
+# Audit Configuration
+audit:
+  retention-hours: 24
+
+# AWS Configuration
+aws:
+  region: ap-south-1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.payu.wonksters: DEBUG
+
